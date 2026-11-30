@@ -272,13 +272,17 @@ public:
                 w = c.shelf.process (c.toneHp.process (c.toneLp.process (w)));
                 w = c.dc.process (w) * bgain;
 
+                // equal power (0.2.x): at noon dry and wet are each 3 dB down, so switching it on
+                // keeps your level. The straight crossfade put the dry 6 dB down at noon and the
+                // whole sound fell about 4 dB when the pedal came on
+                const float gd = std::cos (0.5f * kPi * m), gw = std::sin (0.5f * kPi * m);
                 float y;
                 if (p.bass)
                 {
                     c.low.write (lo);
-                    y = c.low.read (std::max (2.0f, lowDelay)) + (1.0f - m) * hi + m * w;
+                    y = c.low.read (std::max (2.0f, lowDelay)) + gd * hi + gw * w;
                 }
-                else y = (1.0f - m) * x + m * w;
+                else y = gd * x + gw * w;
 
                 y *= vol;
                 if (vol > 1.0f) y += (softClip (y) - y) * std::min (1.0f, (vol - 1.0f) / 3.0f);   // JFET grit when pushed
